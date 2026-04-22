@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#1D9E75">
+<meta name="description" content="Kentekencheck — foto of kenteken, alles over de auto">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kentekencheck">
+<title>Kentekencheck</title>
+<link rel="manifest" href="manifest.json">
+<style>
+  :root {
+    --bg: #f5f5f3;
+    --surface: #ffffff;
+    --surface2: #f9f9f7;
+    --border: rgba(0,0,0,0.1);
+    --border2: rgba(0,0,0,0.18);
+    --text: #1a1a18;
+    --text2: #666660;
+    --text3: #999993;
+    --green: #1D9E75;
+    --green-dark: #0F6E56;
+    --green-bg: #E1F5EE;
+    --green-text: #0F6E56;
+    --amber: #BA7517;
+    --amber-bg: #FAEEDA;
+    --red: #A32D2D;
+    --red-bg: #FCEBEB;
+    --purple-bg: #EEEDFE;
+    --purple-text: #3C3489;
+    --orange-bg: #FAECE7;
+    --orange-text: #993C1D;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #111110;
+      --surface: #1c1c1a;
+      --surface2: #242422;
+      --border: rgba(255,255,255,0.1);
+      --border2: rgba(255,255,255,0.18);
+      --text: #f0f0ee;
+      --text2: #aaaaaa;
+      --text3: #666660;
+      --green-bg: #04342C;
+      --green-text: #5DCAA5;
+      --amber-bg: #412402;
+      --red-bg: #501313;
+      --purple-bg: #26215C;
+      --purple-text: #AFA9EC;
+      --orange-bg: #4A1B0C;
+      --orange-text: #F0997B;
+    }
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; min-height: 100dvh;
+  }
+  .app { max-width: 600px; margin: 0 auto; padding: 1.25rem 1rem 4rem; }
+
+  .header { margin-bottom: 1.5rem; display: flex; align-items: center; gap: 10px; }
+  .header-icon { font-size: 28px; }
+  .header h1 { font-size: 20px; font-weight: 600; }
+  .header p { font-size: 13px; color: var(--text2); }
+
+  .tabs { display: flex; gap: 0; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 1.25rem; background: var(--surface); }
+  .tab { flex: 1; padding: 10px 6px; font-size: 13px; border: none; background: transparent; color: var(--text2); cursor: pointer; transition: all 0.15s; font-family: inherit; }
+  .tab.active { background: var(--surface2); color: var(--text); font-weight: 600; }
+  .tab:not(:last-child) { border-right: 1px solid var(--border); }
+
+  .upload-zone {
+    border: 1.5px dashed var(--border2); border-radius: var(--radius);
+    background: var(--surface); padding: 2.5rem 1.5rem; text-align: center;
+    cursor: pointer; transition: all 0.15s; position: relative;
+  }
+  .upload-zone:hover, .upload-zone.dragover { border-color: var(--green); background: var(--green-bg); }
+  .upload-zone .icon { font-size: 40px; margin-bottom: 10px; display: block; }
+  .upload-zone p { font-size: 15px; color: var(--text2); }
+  .upload-zone strong { color: var(--text); }
+  .upload-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); margin-bottom: 1rem; }
+  .card-header { padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 10px; }
+  .card-header h2 { font-size: 15px; font-weight: 600; }
+  .card-header .subtitle { font-size: 12px; color: var(--text2); margin-top: 1px; }
+  .card-body { padding: 16px; }
+
+  .badge { font-size: 11px; padding: 3px 8px; border-radius: 6px; font-weight: 600; margin-left: auto; white-space: nowrap; }
+  .badge-rdw { background: var(--green-bg); color: var(--green-text); }
+  .badge-ai { background: var(--purple-bg); color: var(--purple-text); }
+  .badge-aw { background: var(--orange-bg); color: var(--orange-text); }
+
+  .preview-wrap { position: relative; margin-bottom: 1.25rem; }
+  .preview-wrap img { width: 100%; max-height: 260px; object-fit: cover; border-radius: var(--radius); border: 1px solid var(--border); display: block; }
+  .preview-clear { position: absolute; top: 10px; right: 10px; background: rgba(0,0,0,0.55); color: #fff; border: none; border-radius: 50%; width: 30px; height: 30px; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+
+  .plate-row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 1.25rem; }
+  .plate-group { flex: 1; min-width: 160px; }
+  .field-label { font-size: 11px; color: var(--text2); font-weight: 600; letter-spacing: 0.4px; text-transform: uppercase; margin-bottom: 5px; display: flex; align-items: center; gap: 6px; }
+  .ai-tag { background: var(--purple-bg); color: var(--purple-text); font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 600; }
+  .plate-input {
+    font-size: 22px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase;
+    padding: 10px 14px; border: 2px solid var(--border2); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); width: 100%;
+    font-family: 'Courier New', monospace;
+  }
+  .plate-input:focus { outline: none; border-color: var(--green); }
+
+  .btn {
+    padding: 10px 18px; font-size: 14px; font-weight: 600; font-family: inherit;
+    border: 1px solid var(--border2); border-radius: var(--radius-sm);
+    background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  }
+  .btn:hover { background: var(--surface2); }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: var(--green); color: #fff; border-color: var(--green); }
+  .btn.primary:hover { background: var(--green-dark); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .btn-full { width: 100%; justify-content: center; }
+
+  .status-bar { padding: 12px 14px; border-radius: var(--radius-sm); font-size: 14px; margin-bottom: 1.25rem; display: flex; align-items: center; gap: 10px; }
+  .status-bar.loading { background: #EEF4FF; color: #2563EB; }
+  .status-bar.error { background: var(--red-bg); color: var(--red); }
+  .status-bar.success { background: var(--green-bg); color: var(--green-text); }
+  @media (prefers-color-scheme: dark) {
+    .status-bar.loading { background: #1e2a4a; color: #85B7EB; }
+  }
+  .spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+  @media (min-width: 400px) { .info-grid { grid-template-columns: repeat(3, 1fr); } }
+  .info-item .lbl { font-size: 11px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 3px; }
+  .info-item .val { font-size: 15px; font-weight: 600; }
+  .val.ok { color: var(--green); }
+  .val.warn { color: var(--amber); }
+  .val.bad { color: var(--red); }
+
+  .divider { height: 1px; background: var(--border); margin: 14px 0; }
+
+  .apk-track { height: 8px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 6px; }
+  .apk-fill { height: 100%; border-radius: 4px; transition: width 1.2s ease; background: var(--green); }
+  .apk-fill.warn { background: #EF9F27; }
+  .apk-fill.bad { background: #E24B4A; }
+
+  .recall-list { list-style: none; }
+  .recall-list li { padding: 9px 0; border-bottom: 1px solid var(--border); font-size: 14px; display: flex; gap: 10px; align-items: flex-start; line-height: 1.5; }
+  .recall-list li:last-child { border-bottom: none; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; margin-top: 5px; }
+  .dot.bad { background: #E24B4A; }
+  .dot.ok { background: var(--green); }
+
+  .ai-text p { font-size: 14px; line-height: 1.75; color: var(--text2); }
+  .ai-text p + p { margin-top: 10px; }
+
+  .aw-link { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm); text-decoration: none; color: var(--text); font-size: 14px; font-weight: 500; transition: background 0.15s; margin-bottom: 8px; }
+  .aw-link:hover { background: var(--surface2); }
+  .aw-link .arrow { margin-left: auto; color: var(--text3); }
+
+  video { width: 100%; border-radius: var(--radius); background: #000; max-height: 260px; object-fit: cover; display: block; }
+  canvas { display: none; }
+  .camera-btns { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; }
+
+  .manual-wrap { display: flex; flex-direction: column; gap: 12px; }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <span class="header-icon">🚗</span>
+    <div>
+      <h1>Kentekencheck</h1>
+      <p>Foto of kenteken → alles over de auto</p>
+    </div>
+  </div>
+
+  <div id="input-section">
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('upload')">📷 Foto</button>
+      <button class="tab" onclick="switchTab('camera')">🎥 Camera</button>
+      <button class="tab" onclick="switchTab('manual')">⌨️ Kenteken</button>
+    </div>
+
+    <div id="tab-upload">
+      <div class="upload-zone" id="drop-zone" ondragover="onDragOver(event)" ondragleave="onDragLeave(event)" ondrop="onDrop(event)">
+        <span class="icon">📸</span>
+        <p><strong>Sleep een foto hier</strong></p>
+        <p style="font-size:13px;margin-top:4px">of tik om te kiezen</p>
+        <input type="file" accept="image/*" onchange="onFileSelect(event)" id="file-input">
+      </div>
+    </div>
+
+    <div id="tab-camera" style="display:none">
+      <video id="video" autoplay playsinline muted></video>
+      <canvas id="snap"></canvas>
+      <div class="camera-btns">
+        <button class="btn" onclick="startCamera()">▶ Camera starten</button>
+        <button class="btn primary" onclick="takePhoto()" id="snap-btn" disabled>📷 Foto maken</button>
+        <button class="btn" onclick="stopCamera()" id="stop-btn" style="display:none">■ Stoppen</button>
+      </div>
+    </div>
+
+    <div id="tab-manual" style="display:none">
+      <div class="manual-wrap">
+        <div>
+          <div class="field-label">Kenteken invoeren</div>
+          <input type="text" class="plate-input" id="manual-plate" placeholder="XX-000-X" maxlength="11" oninput="formatPlate(this)" onkeydown="if(event.key==='Enter')lookupManual()">
+        </div>
+        <button class="btn primary btn-full" onclick="lookupManual()">🔍 Opzoeken</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="preview-section" style="display:none;margin-top:1.25rem">
+    <div class="preview-wrap">
+      <img id="preview-img" src="" alt="Auto foto">
+      <button class="preview-clear" onclick="clearAll()">×</button>
+    </div>
+    <div class="plate-row">
+      <div class="plate-group">
+        <div class="field-label">Kenteken <span class="ai-tag" id="ai-tag" style="display:none">🤖 AI</span></div>
+        <input type="text" class="plate-input" id="detected-plate" placeholder="XX-000-X" maxlength="11" oninput="formatPlate(this)">
+      </div>
+      <button class="btn primary" onclick="lookupFromPhoto()" style="margin-bottom:2px">🔍 Opzoeken</button>
+    </div>
+  </div>
+
+  <div id="status-section" style="display:none">
+    <div class="status-bar" id="status-bar"><span id="status-text"></span></div>
+  </div>
+
+  <div id="results-section" style="display:none"></div>
+</div>
+
+<script>
+const MODEL = 'claude-sonnet-4-20250514';
+let currentB64 = null, camStream = null;
+
+function switchTab(t) {
+  ['upload','camera','manual'].forEach((id,i) => {
+    document.getElementById('tab-'+id).style.display = id===t ? 'block' : 'none';
+    document.querySelectorAll('.tab')[i].classList.toggle('active', id===t);
+  });
+  if(t !== 'camera') stopCamera();
+}
+
+function onDragOver(e) { e.preventDefault(); document.getElementById('drop-zone').classList.add('dragover'); }
+function onDragLeave() { document.getElementById('drop-zone').classList.remove('dragover'); }
+function onDrop(e) { e.preventDefault(); document.getElementById('drop-zone').classList.remove('dragover'); const f=e.dataTransfer.files[0]; if(f&&f.type.startsWith('image/')) loadFile(f); }
+function onFileSelect(e) { const f=e.target.files[0]; if(f) loadFile(f); }
+
+function loadFile(file) {
+  const r = new FileReader();
+  r.onload = e => {
+    currentB64 = e.target.result.split(',')[1];
+    document.getElementById('preview-img').src = e.target.result;
+    document.getElementById('preview-section').style.display = 'block';
+    document.getElementById('detected-plate').value = '';
+    document.getElementById('ai-tag').style.display = 'none';
+    document.getElementById('results-section').style.display = 'none';
+    document.getElementById('status-section').style.display = 'none';
+    autoDetect();
+  };
+  r.readAsDataURL(file);
+}
+
+async function startCamera() {
+  try {
+    camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    document.getElementById('video').srcObject = camStream;
+    document.getElementById('snap-btn').disabled = false;
+    document.getElementById('stop-btn').style.display = 'inline-flex';
+  } catch(e) { showStatus('Geen cameratoegang: ' + e.message, 'error'); }
+}
+function stopCamera() {
+  if(camStream) { camStream.getTracks().forEach(t=>t.stop()); camStream=null; }
+  document.getElementById('video').srcObject = null;
+  document.getElementById('snap-btn').disabled = true;
+  document.getElementById('stop-btn').style.display = 'none';
+}
+function takePhoto() {
+  const v = document.getElementById('video');
+  const c = document.getElementById('snap');
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext('2d').drawImage(v,0,0);
+  const url = c.toDataURL('image/jpeg', 0.9);
+  currentB64 = url.split(',')[1];
+  document.getElementById('preview-img').src = url;
+  document.getElementById('preview-section').style.display = 'block';
+  document.getElementById('detected-plate').value = '';
+  document.getElementById('ai-tag').style.display = 'none';
+  stopCamera();
+  switchTab('upload');
+  document.getElementById('tab-upload').style.display = 'none';
+  autoDetect();
+}
+
+function formatPlate(el) {
+  const raw = el.value.toUpperCase();
+  const onlyAlnum = raw.replace(/[^A-Z0-9]/g,'').slice(0,8);
+  let result = '';
+  let alnumIdx = 0;
+  for(let i=0; i<raw.length && alnumIdx<8; i++) {
+    const c = raw[i].toUpperCase();
+    if(c==='-' && result.length>0 && result[result.length-1]!=='-') { result+='-'; }
+    else if(/[A-Z0-9]/.test(c)) { result+=c; alnumIdx++; }
+  }
+  el.value = result;
+}
+
+function lookupManual() {
+  const p = document.getElementById('manual-plate').value.replace(/-/g,'').toUpperCase();
+  if(p.length < 5) { showStatus('Voer een geldig kenteken in', 'error'); return; }
+  currentB64 = null;
+  document.getElementById('preview-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  fetchAll(p, null);
+}
+function lookupFromPhoto() {
+  const p = document.getElementById('detected-plate').value.replace(/-/g,'').toUpperCase();
+  if(p.length < 5) { showStatus('Voer een kenteken in of wacht op AI-detectie', 'error'); return; }
+  fetchAll(p, currentB64);
+}
+
+async function autoDetect() {
+  if(!currentB64) return;
+  showStatus('Kenteken herkennen...', 'loading');
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model: MODEL, max_tokens: 150,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/jpeg',data:currentB64}},
+          {type:'text',text:`You are a Dutch license plate recognition expert. Examine this image carefully and find any Dutch license plate.
+
+Dutch plates have yellow background with black characters, or white/blue (older/special). They contain 6-8 alphanumeric characters in groups separated by dashes. Common formats: XX-99-XX, 99-XX-99, XX-XX-99, 99-99-XX, XXX-99-X, X-999-XX etc.
+
+Even if the plate is partially visible, at an angle, in poor lighting, or blurry — try your best to read it. Look for yellow rectangles, character patterns typical of Dutch plates.
+
+If you can identify the plate (even with some uncertainty), reply ONLY with the plate number including dashes, e.g. "AB-123-C". 
+If you truly cannot find or read any plate at all, reply: NOT_FOUND
+
+Reply with ONLY the plate number or NOT_FOUND. Nothing else.`}
+        ]}]
+      })
+    });
+    const d = await res.json();
+    const t = (d.content||[]).map(b=>b.text||'').join('').trim().toUpperCase();
+    const clean = t.replace(/-/g,'');
+    if(t && t !== 'NOT_FOUND' && clean.length >= 4 && clean.length <= 8 && /^[A-Z0-9-]+$/.test(t)) {
+      document.getElementById('detected-plate').value = t;
+      document.getElementById('ai-tag').style.display = 'inline';
+      showStatus('Kenteken herkend: ' + t + ' — gegevens ophalen...', 'loading');
+      fetchAll(clean, currentB64);
+    } else {
+      showStatus('Geen kenteken herkend — voer het handmatig in', 'error');
+    }
+  } catch(e) { showStatus('AI-detectie mislukt — voer kenteken in', 'error'); }
+}
+
+function showStatus(msg, type) {
+  const sec = document.getElementById('status-section');
+  const bar = document.getElementById('status-bar');
+  sec.style.display = 'block';
+  bar.className = 'status-bar ' + type;
+  const spin = type==='loading' ? '<div class="spinner"></div>' : (type==='success'?'✓ ':type==='error'?'✗ ':'');
+  bar.innerHTML = (type==='loading'?'<div class="spinner"></div>':'') + '<span>' + msg + '</span>';
+}
+
+async function fetchAll(plate, b64) {
+  showStatus('RDW-gegevens ophalen...', 'loading');
+  document.getElementById('results-section').style.display = 'none';
+  try {
+    const clean = plate.replace(/-/g,'').toUpperCase();
+    const [rdw, defects, recalls] = await Promise.all([
+      fetch('https://opendata.rdw.nl/resource/m9d7-ebf2.json?kenteken='+clean).then(r=>r.json()),
+      fetch('https://opendata.rdw.nl/resource/a34c-vvps.json?kenteken='+clean).then(r=>r.json()),
+      fetch('https://opendata.rdw.nl/resource/j9yg-7rg8.json?kenteken='+clean).then(r=>r.json())
+    ]);
+    if(!rdw||rdw.length===0) { showStatus('Geen gegevens gevonden voor ' + plate, 'error'); return; }
+    const car = rdw[0];
+    showStatus('AI-analyse bezig...', 'loading');
+    const ai = await getAI(car, defects, recalls, b64);
+    showStatus('Klaar!', 'success');
+    setTimeout(()=>{ document.getElementById('status-section').style.display='none'; }, 1800);
+    render(car, defects||[], recalls||[], ai, plate);
+  } catch(e) { showStatus('Fout: ' + e.message, 'error'); }
+}
+
+async function getAI(car, defects, recalls, b64) {
+  const summary = `Merk: ${car.merk||'?'}, Model: ${car.handelsbenaming||'?'}, Bouwjaar: ${(car.datum_eerste_toelating||'').slice(0,4)||'?'}, Brandstof: ${car.brandstof_omschrijving||'?'}, Cilinderinhoud: ${car.cilinderinhoud||'?'} cc, Vermogen: ${car.vermogen_massarijklaar||'?'} kW, Gewicht: ${car.massa_rijklaar||'?'} kg, APK tot: ${car.vervaldatum_apk||'?'}, Defecten: ${(defects||[]).length}, Terugroepacties: ${(recalls||[]).length}`;
+  const content = [];
+  if(b64) content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:b64}});
+  content.push({type:'text',text:`Je bent een Nederlandse auto-expert. RDW-gegevens:\n${summary}\n\nGeef een korte analyse in het Nederlands:\n1. Samenvatting van de auto (2 zinnen)\n2. Max 3 aandachtspunten bij aankoop\n${b64?'3. Korte beschrijving staat van de auto op de foto\n':''}4. Eindbeoordeling (1 zin)\n\nMax 130 woorden. Concreet en eerlijk.`});
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({model:MODEL,max_tokens:400,messages:[{role:'user',content}]})
+    });
+    const d = await res.json();
+    return (d.content||[]).map(b=>b.text||'').join('').trim();
+  } catch(e) { return 'AI-analyse tijdelijk niet beschikbaar.'; }
+}
+
+function render(car, defects, recalls, aiText, plate) {
+  const yr = parseInt((car.datum_eerste_toelating||'').slice(0,4))||null;
+  const age = yr ? new Date().getFullYear()-yr : null;
+  let apkStatus='ok', apkLabel='Onbekend', apkPct=85;
+  if(car.vervaldatum_apk) {
+    const d = car.vervaldatum_apk;
+    const apkDate = new Date(d.slice(0,4)+'-'+d.slice(4,6)+'-'+d.slice(6,8));
+    const days = Math.round((apkDate-new Date())/(864e5));
+    if(days<0) { apkStatus='bad'; apkLabel='Verlopen'; apkPct=3; }
+    else if(days<60) { apkStatus='warn'; apkLabel=days+' dagen'; apkPct=15; }
+    else { apkStatus='ok'; apkLabel=Math.round(days/30)+' mnd'; apkPct=85; }
+  }
+  const fuelIcons = {'Benzine':'⛽','Diesel':'🛢️','Elektrisch':'⚡','LPG':'🔵'};
+  const fi = fuelIcons[car.brandstof_omschrijving]||'⛽';
+  const q = encodeURIComponent((car.merk||'')+' '+(car.handelsbenaming||''));
+  const cleanP = plate.replace(/-/g,'').toUpperCase();
+  const fmtP = cleanP.length>=6 ? cleanP.slice(0,2)+'-'+cleanP.slice(2,5)+'-'+cleanP.slice(5) : plate.toUpperCase();
+
+  const carModel = `${car.merk||'Onbekend'} ${car.handelsbenaming||''}`.trim();
+  const kw = car.vermogen_massarijklaar ? Math.round(car.vermogen_massarijklaar) : null;
+  const pk = kw ? Math.round(kw*1.36) : null;
+
+  document.getElementById('results-section').innerHTML = `
+    <div class="card">
+      <div class="card-header">
+        <span style="font-size:22px">🚗</span>
+        <div>
+          <h2>${carModel}</h2>
+          <div class="subtitle">${fmtP} · ${yr||'?'}${age?' ('+age+' jaar)':''}</div>
+        </div>
+        <span class="badge badge-rdw">RDW</span>
+      </div>
+      <div class="card-body">
+        <div class="info-grid">
+          <div class="info-item"><div class="lbl">Bouwjaar</div><div class="val">${yr||'?'}</div></div>
+          <div class="info-item"><div class="lbl">Brandstof</div><div class="val">${fi} ${car.brandstof_omschrijving||'?'}</div></div>
+          <div class="info-item"><div class="lbl">Vermogen</div><div class="val">${kw?kw+' kW':'?'}${pk?' / '+pk+' pk':''}</div></div>
+          <div class="info-item"><div class="lbl">Motor</div><div class="val">${car.cilinderinhoud?car.cilinderinhoud+' cc':'?'}</div></div>
+          <div class="info-item"><div class="lbl">Gewicht</div><div class="val">${car.massa_rijklaar?car.massa_rijklaar+' kg':'?'}</div></div>
+          <div class="info-item"><div class="lbl">Kleur</div><div class="val">${car.eerste_kleur||'?'}</div></div>
+          <div class="info-item"><div class="lbl">Carrosserie</div><div class="val">${car.inrichting||'?'}</div></div>
+          <div class="info-item"><div class="lbl">Deuren</div><div class="val">${car.aantal_deuren||'?'}</div></div>
+          <div class="info-item"><div class="lbl">Zitplaatsen</div><div class="val">${car.aantal_zitplaatsen||'?'}</div></div>
+        </div>
+        <div class="divider"></div>
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <span style="font-size:12px;color:var(--text3);text-transform:uppercase;letter-spacing:0.4px;font-weight:600">APK</span>
+          <span class="val ${apkStatus==='ok'?'ok':apkStatus==='warn'?'warn':'bad'}" style="font-size:14px">${apkLabel}</span>
+        </div>
+        <div class="apk-track"><div class="apk-fill ${apkStatus==='warn'?'warn':apkStatus==='bad'?'bad':''}" style="width:${apkPct}%"></div></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span style="font-size:22px">⚠️</span>
+        <div>
+          <h2>Terugroepacties</h2>
+          <div class="subtitle">${recalls.length} actie(s) gevonden</div>
+        </div>
+        <span class="badge badge-rdw">RDW</span>
+      </div>
+      <div class="card-body">
+        ${recalls.length===0
+          ? '<p style="font-size:14px;color:var(--green-text)">✓ Geen terugroepacties voor dit voertuig.</p>'
+          : '<ul class="recall-list">'+recalls.slice(0,6).map(r=>`<li><span class="dot bad"></span><span style="color:var(--text2)">${r.referentienummer_rdw?'<strong>'+r.referentienummer_rdw+'</strong> — ':''} ${r.omschrijving_defect||r.beschrijving||'Terugroepactie'}</span></li>`).join('')+'</ul>'
+        }
+        ${defects.length>0 ? '<p style="font-size:13px;color:var(--text2);margin-top:10px">'+defects.length+' geregistreerde gebrek(en) in RDW-systeem.</p>' : ''}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span style="font-size:22px">🤖</span>
+        <div>
+          <h2>AI-analyse</h2>
+          <div class="subtitle">Op basis van RDW${currentB64?' + foto':''}</div>
+        </div>
+        <span class="badge badge-ai">Claude</span>
+      </div>
+      <div class="card-body ai-text">
+        ${aiText.split('\n').filter(l=>l.trim()).map(l=>'<p>'+l+'</p>').join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span style="font-size:22px">📰</span>
+        <div>
+          <h2>Autoweek.nl</h2>
+          <div class="subtitle">Rijtests, nieuws & occasions</div>
+        </div>
+        <span class="badge badge-aw">autoweek.nl</span>
+      </div>
+      <div class="card-body">
+        <a href="https://www.autoweek.nl/zoeken/?q=${q}" target="_blank" class="aw-link">
+          <span>🔍</span>
+          <span>Zoek <strong>${carModel}</strong> op Autoweek</span>
+          <span class="arrow">→</span>
+        </a>
+        <a href="https://www.autoweek.nl/occasion/kenteken/${cleanP.toLowerCase()}/" target="_blank" class="aw-link">
+          <span>🚘</span>
+          <span>Occasion-check voor <strong>${fmtP}</strong></span>
+          <span class="arrow">→</span>
+        </a>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:0.5rem">
+      <button class="btn" onclick="clearAll()">↩ Nieuwe zoekopdracht</button>
+    </div>
+  `;
+  document.getElementById('results-section').style.display = 'block';
+  document.getElementById('results-section').scrollIntoView({behavior:'smooth'});
+}
+
+function clearAll() {
+  currentB64 = null;
+  document.getElementById('preview-section').style.display = 'none';
+  document.getElementById('results-section').style.display = 'none';
+  document.getElementById('status-section').style.display = 'none';
+  document.getElementById('file-input').value = '';
+  document.getElementById('manual-plate').value = '';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
